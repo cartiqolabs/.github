@@ -27,6 +27,10 @@
       opacity: { grid: 0.08, border: 0.16, corners: 0.45, overline: 0.72, rule: 0.3, motto: 0.88 },
     },
   };
+  // Pixelart uses Studio's browser renderer and artwork, not the standalone Node API.
+  if (typeof module !== 'object' || !module.exports) {
+    THEMES.pixelart = { name: 'Pixelart', mode: 'dark', bg: '#100E25', ink: '#FFF9EC', dot: '#FFAF68', opacity: { grid: 0, motto: 0.96, overline: 0.92 } };
+  }
   const OPACITY = {
     dark: { grid: 0.05, border: 0.1, corners: 0.28, overline: 0.45, rule: 0.16, motto: 0.68 },
     light: { grid: 0.055, border: 0.12, corners: 0.3, overline: 0.5, rule: 0.18, motto: 0.72 },
@@ -332,7 +336,7 @@
       bg: bg,
       ink: ink,
       mode: mode,
-      dot: preset ? preset.dot : null,
+      dot: o.theme === 'pixelart' && o.pixelWorld === 'anchor' ? '#66E7DA' : preset ? preset.dot : null,
       opacity: Object.assign({}, OPACITY[mode], preset && preset.opacity),
     };
   }
@@ -383,20 +387,23 @@
     return { placed: placed, width: last ? x + last.w + (last.r || 0) + GAP : 0 };
   }
 
-  function wordmarkShapes(placed, accent, indent, a) {
+  function wordmarkShapes(placed, accent, indent, a, pixel) {
     const out = [];
     const n = placed.length;
     if (a && a.order === 'random') a.shuffle = shuffle(a.seed, n);
     placed.forEach(function (p, i) {
       const g = GLYPHS[p.c];
       const dot = '<circle cx="' + num(p.x + 4) + '" cy="43" r="4" fill="' + accent + '" stroke="none"/>';
+      const block = pixel && !g.dot && root.StudioPixel
+        ? root.StudioPixel.letter(g, p.x, pixel.weight, pixel.ink, pixel.shadow) : '';
       if (!a) {
-        if (g.dot) out.push(indent + dot);
+        if (block) out.push(indent + block);
+        else if (g.dot) out.push(indent + dot);
         else g.d.forEach(function (d) { out.push(indent + '<path d="' + shift(d, p.x) + '"/>'); });
         return;
       }
       if (!g.dot && !g.d.length) return; // a space
-      out.push(indent + letter(a, p, g, i, n, dot));
+      out.push(indent + letter(a, p, g, i, n, dot, block));
     });
     return out;
   }
@@ -570,13 +577,13 @@
   }
 
   // One animated letter (or the dot).
-  function letter(a, p, g, i, n, dot) {
+  function letter(a, p, g, i, n, dot, block) {
     const f = orderOf(a, i, n);
     const t0 = LOOP.start + (SPAN - a.len) * f;
     const t1 = t0 + a.len;
     const cx = p.x + (g.dot ? 4 : g.w / 2);
     const cy = g.dot ? 43 : 27;
-    const plain = function () { return g.dot ? dot : g.d.map(function (d) { return '<path d="' + shift(d, p.x) + '"/>'; }).join(''); };
+    const plain = function () { if (block) return block; return g.dot ? dot : g.d.map(function (d) { return '<path d="' + shift(d, p.x) + '"/>'; }).join(''); };
     let shapes = null;
     let attrs = '';
     let tags = '';
@@ -747,10 +754,11 @@
     const t = resolveTheme(o);
     const accent = resolveAccent(o.accent, t);
     const weight = clamp(o.weight, 1, 10, 4);
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
     const size = Math.round(clamp(o.size, 16, 4096, 256));
     const padding = clamp(o.padding, 0, 0.45, 0.12);
     const text = type === 'icon' ? o.mark : o.wordmark;
-    const wm = layoutWordmark(text, clamp(o.tracking, -6, 40, 0));
+    const wm = layoutWordmark(text, clamp(o.tracking, -6, 40, 0) + (pixel ? 3 : 0));
     const box = inkBox(wm.placed, weight);
     const anim = animationOf(o, text);
     const stroke = 'fill="none" stroke="' + t.ink + '" stroke-width="' + num(weight) + '" stroke-linecap="round" stroke-linejoin="round"';
@@ -789,7 +797,7 @@
       }
       if (wm.placed.length) {
         body.push('  <g transform="translate(' + num(cx - (box.left + box.right) / 2 * S) + ' 118) scale(' + S + ')" ' + stroke + '>');
-        body.push.apply(body, wordmarkShapes(wm.placed, accent, '    ', anim));
+        body.push.apply(body, wordmarkShapes(wm.placed, accent, '    ', anim, pixel));
         body.push('  </g>');
       }
       if (o.rule) {
@@ -816,7 +824,7 @@
         W = Math.max(1, Math.ceil(inkWidth * k + 2 * pad));
       }
       body.push('<g transform="translate(' + num(W / 2 - (box.left + box.right) / 2 * k) + ' ' + num(H / 2 - (box.top + box.bottom) / 2 * k) + ') scale(' + Math.round(k * 10000) / 10000 + ')" ' + stroke + '>');
-      body.push.apply(body, wordmarkShapes(wm.placed, accent, '  ', anim));
+      body.push.apply(body, wordmarkShapes(wm.placed, accent, '  ', anim, pixel));
       body.push('</g>');
       label = String(text || '').trim();
     }
@@ -850,6 +858,9 @@
     }
     if (background !== 'none') {
       s.push(plate(fill));
+      if (pixel && root.StudioPixel && background === 'solid') {
+        s.push('<clipPath id="pixel-plate">' + plate('#fff') + '</clipPath><g clip-path="url(#pixel-plate)">' + root.StudioPixel.landscape(o.pixelWorld, W, H, 0.65) + '</g>');
+      }
       if (pattern !== 'none') s.push(plate('url(#ctq-logo-pattern)'));
       if (grain) s.push('  <g opacity="' + op(grain * 0.3) + '">' + plate('#000', ' filter="url(#ctq-logo-grain)"').trim() + '</g>');
     }
@@ -884,13 +895,13 @@
   }
 
   // Text drawn with the wordmark's strokes, `h` tall, its ink ending at x.
-  function strokeText(text, right, top, h, color, weight, accent) {
+  function strokeText(text, right, top, h, color, weight, accent, pixel) {
     const wm = layoutWordmark(text);
     const box = inkBox(wm.placed, weight);
     const s = h / 40;
     const x = right - box.right * s;
     return {
-      svg: '<g transform="translate(' + num(x) + ' ' + num(top - 7 * s) + ') scale(' + Math.round(s * 10000) / 10000 + ')" fill="none" stroke="' + color + '" stroke-width="' + num(weight) + '" stroke-linecap="round" stroke-linejoin="round">' + wordmarkShapes(wm.placed, accent, '').join('') + '</g>',
+      svg: '<g transform="translate(' + num(x) + ' ' + num(top - 7 * s) + ') scale(' + Math.round(s * 10000) / 10000 + ')" fill="none" stroke="' + color + '" stroke-width="' + num(weight) + '" stroke-linecap="round" stroke-linejoin="round">' + wordmarkShapes(wm.placed, accent, '', null, pixel && { ...pixel, ink: color }).join('') + '</g>',
       left: x + box.left * s,
     };
   }
@@ -905,6 +916,7 @@
     const scale = clamp(o.scale, 0.25, 4, 1);
     const R = clamp(o.radius, 0, 150, 24);
     const weight = clamp(o.weight, 1, 10, 4);
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
     const clean = function (s) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim(); };
     const name = clean(o.username) || 'Member';
     const subtitle = clean(o.subtitle);
@@ -925,8 +937,8 @@
     // Rank and level on the right, as big stroke numbers; the name gets what is left.
     const x0 = 300;
     const x1 = W - 48;
-    const levelNumber = strokeText(String(level), x1, 92, 44, accent, weight, accent);
-    const rankNumber = rank ? strokeText('#' + rank, levelNumber.left - 48, 92, 44, t.ink, weight, accent) : null;
+    const levelNumber = strokeText(String(level), x1, 92, 44, accent, weight, accent, pixel);
+    const rankNumber = rank ? strokeText('#' + rank, levelNumber.left - 48, 92, 44, t.ink, weight, accent, pixel) : null;
     const statsLeft = rankNumber ? rankNumber.left : levelNumber.left;
     const shownName = fitText(name, 38, statsLeft - 32 - x0, o.measure);
     const shownSubtitle = subtitle ? fitText(subtitle, 20, statsLeft - 32 - x0, o.measure) : '';
@@ -938,11 +950,11 @@
     const barY = 238;
     const barH = 24;
     const fullWidth = progress > 0 ? Math.max(barH, progress * barW) : 0;
-    let barFill = '<rect x="' + barX + '" y="' + barY + '" width="' + num(fullWidth) + '" height="' + barH + '" rx="' + barH / 2 + '" fill="' + accent + '"/>';
+    let barFill = '<rect x="' + barX + '" y="' + barY + '" width="' + num(fullWidth) + '" height="' + barH + '" rx="' + (pixel ? 0 : barH / 2) + '" fill="' + accent + '"/>';
     if (o.animate === 'fill' && fullWidth) {
       const a = { loops: false, once: o.loop === false, seconds: clamp(o.duration, 1, 30, 4), frame: o.frame == null ? null : clamp(o.frame, 0, 1, 1), spline: EASINGS.smooth };
       const m = play(a, 'width', comeAndGo(a, null, 0.1, 0.45, 0, fullWidth), null);
-      barFill = '<rect x="' + barX + '" y="' + barY + '" width="' + num(m.value) + '" height="' + barH + '" rx="' + barH / 2 + '" fill="' + accent + '">' + m.tag + '</rect>';
+      barFill = '<rect x="' + barX + '" y="' + barY + '" width="' + num(m.value) + '" height="' + barH + '" rx="' + (pixel ? 0 : barH / 2) + '" fill="' + accent + '">' + m.tag + '</rect>';
     }
     const left = next - xp > 0 ? count(next - xp) + ' XP to level ' + (level + 1) : 'Ready for level ' + (level + 1);
 
@@ -955,12 +967,18 @@
     s.push('  <g clip-path="url(#ctq-card)">');
     ground.layers.forEach(function (l) { s.push('    ' + l); });
     s.push('  </g>');
+    if (pixel) {
+      const left = Math.max(x0, Math.floor(statsLeft - 24));
+      s.push('<rect x="' + left + '" y="39" width="' + (x1-left+22) + '" height="120" rx="14" fill="#100E25" opacity=".66"/>');
+    }
     if (o.border) s.push('  <rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 1) + '" rx="' + num(Math.max(0, R - 0.5)) + '" fill="none" stroke="' + t.ink + '" stroke-opacity="' + opacity.border + '"/>');
 
     // The avatar in a ring, or the name's first letter when there is none.
     s.push('  <circle cx="' + av.x + '" cy="' + av.y + '" r="' + (av.r + 7) + '" fill="none" stroke="' + accent + '" stroke-width="3"/>');
     if (o.avatar) {
       s.push('  <image href="' + esc(o.avatar) + '" x="' + (av.x - av.r) + '" y="' + (av.y - av.r) + '" width="' + av.r * 2 + '" height="' + av.r * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#ctq-avatar)"/>');
+    } else if (pixel && root.StudioPixel) {
+      s.push(root.StudioPixel.image(o.pixelWorld === 'anchor' ? 'diver' : 'robot', av.x - 78, av.y - 78, 156, 156));
     } else {
       s.push('  <circle cx="' + av.x + '" cy="' + av.y + '" r="' + av.r + '" fill="' + mix(t.bg, accent, 0.22) + '"/>');
       s.push('  <text x="' + av.x + '" y="' + (av.y + 29) + '" font-family="' + font + '" font-size="84" font-weight="600" text-anchor="middle" fill="' + t.ink + '">' + esc(Array.from(name)[0].toUpperCase()) + '</text>');
@@ -981,9 +999,14 @@
 
     s.push('  <text x="' + x0 + '" y="222" font-family="' + font + '" font-size="18" font-weight="500" fill="' + t.ink + '" fill-opacity="' + opacity.motto + '">' + esc(count(xp) + ' / ' + count(next) + ' XP') + '</text>');
     s.push('  <text x="' + x1 + '" y="222" font-family="' + font + '" font-size="16" font-weight="500" text-anchor="end" fill="' + t.ink + '" fill-opacity="' + opacity.overline + '">' + esc(left) + '</text>');
-    s.push('  <rect x="' + barX + '" y="' + barY + '" width="' + barW + '" height="' + barH + '" rx="' + barH / 2 + '" fill="' + t.ink + '" fill-opacity="' + op(Math.max(0.08, opacity.grid * 2)) + '"/>');
+    s.push('  <rect x="' + barX + '" y="' + barY + '" width="' + barW + '" height="' + barH + '" rx="' + (pixel ? 0 : barH / 2) + '" fill="' + t.ink + '" fill-opacity="' + op(Math.max(0.08, opacity.grid * 2)) + '"/>');
     if (fullWidth) s.push('  ' + barFill);
 
+    if (pixel) {
+      for (let x = barX + 20; x < barX + barW - 4; x += 24) {
+        s.push('<rect x="' + x + '" y="' + barY + '" width="4" height="' + barH + '" fill="' + t.bg + '"/>');
+      }
+    }
     if (o.watermark) {
       const mark = strokeText('CARTIQO.', x1, 277, 11, t.ink, 4, accent);
       s.push('  <g opacity="0.35">' + mark.svg + '</g>');
@@ -1027,6 +1050,9 @@
     }
 
     layers.push('<rect width="' + W + '" height="' + H + '" fill="' + t.bg + '"/>');
+    if (o.theme === 'pixelart' && root.StudioPixel && fill === 'solid') {
+      layers.push(root.StudioPixel.landscape(o.pixelWorld, W, H, o.username != null ? 0.56 : 0.83));
+    }
     if (fill === 'gradient') layers.push('<rect width="' + W + '" height="' + H + '" fill="url(#ctq-fill)"/>');
     if (fill === 'glow') layers.push('<rect width="' + W + '" height="' + H + '" fill="url(#ctq-glow)"/>');
     if (fill === 'image') {
@@ -1055,7 +1081,8 @@
     const overline = line(o.overline);
     const motto = line(o.motto);
     const weight = clamp(o.weight, 1, 10, 4);
-    const wm = layoutWordmark(o.wordmark, clamp(o.tracking, -6, 40, 0));
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
+    const wm = layoutWordmark(o.wordmark, clamp(o.tracking, -6, 40, 0) + (pixel ? 3 : 0));
     const label = [String(o.wordmark || '').trim(), sentence(o.motto)].filter(Boolean).join(' ') || 'CARTIQO';
     const align = o.align === 'left' || o.align === 'right' ? o.align : 'center';
     const anim = animationOf(o, o.wordmark);
@@ -1176,7 +1203,7 @@
     }
     if (wm.placed.length) {
       s.push(pad + '<g transform="translate(' + num(wmX) + ' 118) scale(' + WORDMARK_SCALE + ')" fill="none" stroke="' + t.ink + '" stroke-width="' + num(weight) + '" stroke-linecap="round" stroke-linejoin="round">');
-      s.push.apply(s, wordmarkShapes(wm.placed, accent, pad + '  ', anim));
+      s.push.apply(s, wordmarkShapes(wm.placed, accent, pad + '  ', anim, pixel));
       s.push(pad + '</g>');
       s.push('');
     }
