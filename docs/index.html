@@ -134,7 +134,7 @@
     align-items: start;
   }
 
-  .stage { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .stage { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 12px; }
   .frame {
     background: var(--surface-2);
     border: 1px solid var(--line);
@@ -441,13 +441,31 @@
     .at-title, .at-bg.light { display: none; }
     .at-row { grid-template-columns: 1fr; }
     .at-bg { padding: 8px 10px; }
-    .top { padding: 0 16px; }
+    .top { position: static; padding: 0 16px; }
     .top nav .wide { display: none; }
   }
+  @media (max-width: 960px) and (max-height: 600px) { .stage { position: static; } }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
     .skel { animation: none; }
   }
+  .pixel-panel { display: grid; gap: 12px; }
+  #pixel-toggle, .worlds button, #sprites button { background: var(--surface-2); color: var(--ink); border: 0; min-height: 44px; border-radius: 14px; }
+  #pixel-toggle { display: flex; width: 100%; gap: 12px; padding: 8px 14px; align-items: center; font-weight: 600; }
+  #pixel-toggle img, #sprites img { image-rendering: pixelated; }
+  .pixel-state { margin-left:auto; background:var(--line); padding:4px; border-radius:32px; width:40px; }
+  .pixel-state::after { content:''; display:block; height:16px; width:16px; border-radius:50%; background:var(--muted); }
+  [aria-pressed=true] .pixel-state { background:#7952cc; }
+  [aria-pressed=true] .pixel-state::after { transform:translateX(16px); background:white; }
+  .worlds, #sprites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .worlds button { height:auto; display:block; overflow:hidden; padding:0 0 8px; font-size:14px; }
+  .worlds img { display:block; width:100%; height:58px; object-fit:cover; margin-bottom:8px; }
+  #sprites { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #sprites button { padding:5px; background:#17152d; }
+  #sprites img { width:100%; height:36px; display:block; }
+  #pixel-options button[aria-pressed=true] { outline:2px solid var(--ink); outline-offset:1px; }
+  #pixel-options button:focus-visible { outline:3px solid #9182ff; outline-offset:2px; }
+  #pixel-options p { margin:12px 0 8px; }
 </style>
 </head>
 <body>
@@ -476,6 +494,23 @@
       </div>
     </fieldset>
 
+    <fieldset class="pixel-panel">
+      <button type="button" id="pixel-toggle" aria-pressed="false" aria-controls="pixel-options">
+        <img id="pixel-mark" alt="" width="34" height="34">
+        <span>Pixelart</span><span class="pixel-state"></span>
+      </button>
+      <div id="pixel-options" data-when="theme:pixelart" hidden>
+        <div class="worlds" role="group" aria-label="Pixelart scene">
+          <button type="button" data-world="bot"><img alt="">Bot</button>
+          <button type="button" data-world="anchor"><img alt="">Anchor</button>
+        </div>
+        <div data-when="mode:icon,theme:pixelart" hidden>
+          <p>Emojis</p>
+          <div id="sprites" role="group" aria-label="Pixelart emojis"></div>
+          <p class="hint">Pick an emoji for a transparent 128 px PNG, or choose an icon below to turn it into pixel art.</p>
+        </div>
+      </div>
+    </fieldset>
     <fieldset data-when="mode:logo" hidden>
       <legend>Logo</legend>
       <div class="segmented" role="radiogroup" aria-label="Logo type">
@@ -927,7 +962,7 @@
         <button type="button" id="copy-link">Copy link</button>
         <button type="button" id="reset">Start over</button>
       </div>
-      <div class="field">Use it in code
+      <div class="field" data-when="theme:!pixelart">Use it in code
         <div class="two">
           <button type="button" id="copy-code">Copy code</button>
           <button type="button" id="copy-api">Copy API URL</button>
@@ -976,8 +1011,8 @@
 // old scripts. Asking for them with the page's deploy time keeps them in step.
 (function () {
   const version = Date.parse(document.lastModified) || Date.now();
-  let left = 3;
-  ['banner.js', 'encoders.js', 'icon.js'].forEach(function (file) {
+  let left = 5;
+  ['banner.js', 'encoders.js', 'icon.js', 'vendor/pixelart.js', 'pixelart.js'].forEach(function (file) {
     const s = document.createElement('script');
     s.src = file + '?v=' + version;
     s.onload = function () { if (--left === 0) start(); };
@@ -1015,6 +1050,8 @@ function start() {
     animateRule: false,
     animateCorners: false,
     theme: 'dark',
+    pixelWorld: 'bot',
+    pixelSprite: '',
     bg: B.THEMES.dark.bg,
     ink: B.THEMES.dark.ink,
     accent: 'cartiqo',
@@ -1077,6 +1114,47 @@ function start() {
   };
   const LOGO_SIZES = [64, 128, 256, 512, 1024];
   const state = Object.assign({}, DEFAULTS, readHash());
+  const pixel = window.StudioPixel;
+  const sprite = () => state.theme === 'pixelart' && pixel.sprites.includes(state.pixelSprite);
+  let previousTheme = 'dark';
+  $('pixel-mark').src = window.StudioArt.robot;
+  function setPixel(on) {
+    if (on && state.theme !== 'pixelart') previousTheme = state.theme;
+    state.theme = on ? 'pixelart' : previousTheme;
+    if (icons.status === 'ready') paintGrid();
+    syncControls();
+    schedule();
+  }
+  $('pixel-toggle').addEventListener('click', () => setPixel(state.theme !== 'pixelart'));
+  document.querySelectorAll('[data-world]').forEach(button => {
+    const world = button.dataset.world;
+    button.querySelector('img').src = window.StudioArt[world];
+    button.addEventListener('click', () => {
+      state.pixelWorld = world;
+      if (state.mode === 'icon' && sprite()) state.pixelSprite = world === 'anchor' ? 'diver' : 'robot';
+      if (state.mode === 'banner' || state.mode === 'rank') state.fill = 'solid';
+      syncControls();
+      schedule();
+    });
+  });
+  pixel.sprites.forEach(name => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.sprite = name;
+    b.setAttribute('aria-label', name);
+    b.title = name;
+    const img = document.createElement('img');
+    img.src = window.StudioArt[name];
+    img.alt = '';
+    b.appendChild(img);
+    b.addEventListener('click', () => {
+      grid.querySelectorAll('[aria-checked=true]').forEach(el => el.setAttribute('aria-checked', 'false'));
+      Object.assign(state, {pixelSprite:name, iconSize:128, iconFormat:'png', iconFill:'none', iconScale:92, iconRotate:0, iconGlow:'none', iconRing:0});
+      syncControls();
+      schedule();
+    });
+    $('sprites').appendChild(b);
+  });
   let image = null; // a data: URL, never put in the link
   let avatar = null; // the rank card's picture, also a data: URL kept out of the link
 
@@ -1139,7 +1217,7 @@ function start() {
       animateLines: state.animateLines,
       animateRule: state.animateRule,
       animateCorners: state.animateCorners,
-      theme: state.theme,
+      theme: state.theme, pixelWorld: state.pixelWorld,
       bg: state.bg,
       ink: state.ink,
       accent: state.accent,
@@ -1185,7 +1263,7 @@ function start() {
       animateLines: state.animateLines,
       animateRule: state.animateRule,
       animateCorners: state.animateCorners,
-      theme: state.theme,
+      theme: state.theme, pixelWorld: state.pixelWorld,
       bg: state.bg,
       ink: state.ink,
       accent: state.accent,
@@ -1217,7 +1295,7 @@ function start() {
       rank: state.rankRank,
       xp: state.rankXp,
       xpNeeded: state.rankNeeded,
-      theme: state.theme,
+      theme: state.theme, pixelWorld: state.pixelWorld,
       bg: state.bg,
       ink: state.ink,
       accent: state.accent,
@@ -1261,7 +1339,7 @@ function start() {
   }
 
   function theme() {
-    return B.resolveTheme({ theme: state.theme, bg: state.bg, ink: state.ink });
+    return B.resolveTheme({ theme: state.theme, pixelWorld: state.pixelWorld, bg: state.bg, ink: state.ink });
   }
 
   function accentColour() {
@@ -1614,6 +1692,11 @@ function start() {
   function paintControls() {
     const t = theme();
     paintFormats();
+    $('icon-contrast').closest('.field').hidden = sprite();
+    form.querySelector('[data-key="iconStroke"]').closest('label').hidden = sprite();
+    $('pixel-toggle').setAttribute('aria-pressed', String(state.theme === 'pixelart'));
+    document.querySelectorAll('[data-world]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.world === state.pixelWorld)));
+    document.querySelectorAll('[data-sprite]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sprite === state.pixelSprite)));
 
     // Theme chips show their own background, text and dot.
     themes.querySelectorAll('.theme').forEach(function (label) {
@@ -1691,7 +1774,7 @@ function start() {
     $('avatar-remove').hidden = !avatar;
     $('avatar-hint').textContent = avatar
       ? 'The picture stays on this device and is not in shared links.'
-      : 'Without a picture the card shows the name’s first letter. You can also drop a picture on the preview.';
+      : 'Without a picture the card shows the first letter or the Pixelart mascot. You can also drop a picture on the preview.';
   }
 
   // Says which characters the wordmark can't draw.
@@ -1724,7 +1807,7 @@ function start() {
     $('preview').parentNode.classList.toggle('checker', logo || (icon && state.iconFill === 'none'));
 
     const p = preset();
-    $('format').textContent = icon ? 'Icon · ' + state.iconName.replace(/-/g, ' ') : state.mode === 'rank' ? 'Rank card' : logo ? LOGO_TYPES[state.logoType].name : p ? p.name : 'Custom size';
+    $('format').textContent = icon ? sprite() ? 'Emoji · ' + state.pixelSprite : 'Icon · ' + state.iconName.replace(/-/g, ' ') : state.mode === 'rank' ? 'Rank card' : logo ? LOGO_TYPES[state.logoType].name : p ? p.name : 'Custom size';
     $('dims').textContent = size.width + ' × ' + size.height;
 
     const safe = $('safe');
@@ -1758,7 +1841,12 @@ function start() {
     if (key === 'width' || key === 'height') {
       v = Math.round(v);
       if (!(v >= 100 && v <= 6000)) return;
-      state[key] = v;
+      if (key === 'theme' && v === 'pixelart') return setPixel(true);
+    if (key === 'theme' && state.theme === 'pixelart') {
+      previousTheme = v;
+      return setPixel(false);
+    }
+    state[key] = v;
       const match = B.SIZES.find(function (s) { return s.width === state.width && s.height === state.height; });
       state.size = match ? match.id : 'custom';
       sizeSelect.value = state.size;
@@ -2547,9 +2635,9 @@ function start() {
     const list = icons.results.slice(0, icons.shown);
     const tabbable = list.some(function (i) { return i[0] === state.iconName; }) ? state.iconName : list.length ? list[0][0] : null;
     grid.innerHTML = list.map(function (i) {
-      const on = i[0] === state.iconName;
+      const on = !sprite() && i[0] === state.iconName;
       return '<button type="button" role="radio" aria-checked="' + on + '" tabindex="' + (i[0] === tabbable ? 0 : -1) + '" data-icon="' + i[0] + '" title="' + i[0] + '" aria-label="' + i[0].replace(/-/g, ' ') + '">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true">' + i[1] + '</svg></button>';
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + (state.theme === 'pixelart' ? pixel.glyph(i[1], 2) : i[1]) + '</svg></button>';
     }).join('') || '<p class="empty">No icons match “' + icons.query.replace(/[<&]/g, '') + '”' + (icons.cat ? ' in ' + icons.cat : '') + '. Try another word, like star or heart.</p>';
     const total = icons.results.length;
     const fmt = function (x) { return x.toLocaleString('en'); };
@@ -2560,6 +2648,7 @@ function start() {
   }
 
   function pickIcon(name) {
+    state.pixelSprite = '';
     state.iconName = name;
     grid.querySelectorAll('button[data-icon]').forEach(function (b) {
       const on = b.dataset.icon === name;
@@ -2771,7 +2860,7 @@ function start() {
   function paintIcon(url) {
     const on = state.mode === 'icon';
     if (on) loadIcons();
-    const ready = icons.status === 'ready';
+    const ready = sprite() || icons.status === 'ready';
     $('at-sizes').hidden = !on || !ready;
     $('icon-skeleton').hidden = !on || ready;
     $('icon-skeleton').className = 'icon-skeleton' + (icons.status === 'loading' ? ' skel' : '');
@@ -2804,7 +2893,7 @@ function start() {
   }
 
   function iconFile(ext, size) {
-    return 'cartiqo-icon-' + state.iconName + (size ? '-' + size : '') + '.' + ext;
+    return (sprite() ? 'cartiqo-emoji-' + state.pixelSprite : 'cartiqo-icon-' + state.iconName) + (size ? '-' + size : '') + '.' + ext;
   }
 
   function iconPng(px) {
@@ -2845,6 +2934,7 @@ function start() {
   $('icon-copy-svg').addEventListener('click', function () { copy(iconSvg(), 'Copied the SVG.'); });
   $('icon-copy-link').addEventListener('click', function () { copy(location.href, 'Copied a link to this icon.'); });
   $('icon-reset').addEventListener('click', function () {
+    state.pixelSprite = '';
     const keep = { iconName: state.iconName, iconSize: state.iconSize, iconFormat: state.iconFormat };
     Object.assign(state, I.DEFAULTS, keep);
     picker.close(false);

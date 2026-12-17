@@ -145,12 +145,22 @@
       }
       parts.push('<path d="' + shapePath(o.iconShape, margin, o.iconRadius) + '" fill="' + paint + '"/>');
     }
+    const pixel = o.theme === 'pixelart' && root.StudioPixel;
+    if (pixel && !pixel.sprites.includes(o.pixelSprite) && o.iconFill === 'solid' && o.iconBg === DEFAULTS.iconBg) {
+      const scene = pixel.landscape(o.pixelWorld, BOARD, BOARD, 0.9);
+      parts.push('<clipPath id="pixel-icon"><path d="' + shapePath(o.iconShape, margin, o.iconRadius) + '"/></clipPath><g clip-path="url(#pixel-icon)">' + scene + '</g>');
+    }
     if (o.iconRing > 0) {
       const w = o.iconRing * unit;
       const d = shapePath(o.iconShape, margin + o.iconRingInset * unit + w / 2, o.iconRadius);
       if (d) parts.push('<path d="' + d + '" fill="none" stroke="' + esc(o.iconRingInk) + '" stroke-width="' + n(w) + '"/>');
     }
-    if (glyph) {
+    if (pixel && pixel.sprites.includes(o.pixelSprite)) {
+      const side = Math.max(1, Math.min(BOARD, BOARD * o.iconScale / 100));
+      parts.push('<g transform="rotate(' + n(o.iconRotate) + ' 256 256)">' +
+        pixel.image(o.pixelSprite, MID-side/2, MID-side/2, side, side) + '</g>');
+    } else if (glyph) {
+      if (pixel) glyph = pixel.glyph(glyph, o.iconStroke);
       // The glyph shrinks with the shape, so a shape glow keeps the proportions.
       const k = (BOARD - margin * 2) * o.iconScale / 100 / 24;
       const g = function (colour, extra) {
