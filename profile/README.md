@@ -1,38 +1,23 @@
-<div align="center">
+[![CARTIQO Bot in the mountains and the Anchor diver by the sea](https://raw.githubusercontent.com/cartiqolabs/brand-kit/main/announcements/CARTIQO-Bot-Anchor-art.png)](https://cartiqolabs.com/)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cartiqolabs/.github/main/profile/assets/banner-dark.svg">
-  <img alt="CARTIQO. Independent software from Denmark. Honest by default." src="https://raw.githubusercontent.com/cartiqolabs/.github/main/profile/assets/banner-light.svg">
-</picture>
+# CARTIQO Labs
 
-<br>
+We’re an independent software studio in Denmark. We build and run tools for community moderators and small businesses. When you need help, you can talk to the people who wrote the software.
 
-[![Website](https://img.shields.io/badge/Website-cartiqolabs.com-7C5CFF?style=flat-square&labelColor=111113)](https://cartiqolabs.com) [![Discord](https://img.shields.io/badge/Support-Discord-2A2D34?style=flat-square&labelColor=111113&logo=discord&logoColor=white)](https://discord.gg/A6b4bTTaeJ) [![Email](https://img.shields.io/badge/Email-support%40cartiqo.app-2A2D34?style=flat-square&labelColor=111113)](mailto:contact@cartiqolabs.com) [![Location](https://img.shields.io/badge/Based%20in-Denmark-2A2D34?style=flat-square&labelColor=111113)](https://cartiqolabs.com)
+[Visit the studio](https://cartiqolabs.com/) · [Join our Discord](https://discord.gg/A6b4bTTaeJ) · [Contact us](mailto:contact@cartiqolabs.com)
 
-</div>
+## For Discord communities
 
-**CARTIQO Labs is an independent software studio in Denmark.** We design, build and run CARTIQO software ourselves, and the people who write the code are the people who answer your questions.
+**[CARTIQO Bot](https://bot.cartiqo.app/)** helps moderators handle raids, verify new members and answer support tickets. Anti-raid and anti-nuke protection are free on every server. [Read the Bot docs](https://bot.cartiqo.app/docs)
 
-Everything we make is on [cartiqolabs.com](https://cartiqolabs.com).
+**[Anchor](https://anchor.cartiqo.app/)** backs up your server’s channels, roles and settings. If you lose the server, Anchor can help verified members return. [Read the recovery guides](https://anchor.cartiqo.app/docs)
 
-## What we stand for
+## For small businesses
 
-- **Honest by default.** Clear prices in euro. Paid plans add things; they never lock away the free core.
-- **Your data is yours.** We don't sell it.
-- **Hosted in the EU.**
-- **Real support.** You talk to the people who build it, not a script.
+**[Works](https://cartiqo.works/)** keeps enquiries, appointments and quotes together. Send a quote by text or email and let the customer accept it from their phone.
 
-## Get in touch
+**[Mail](https://cartiqo.email/)** gives your team shared addresses on your own domain. Developers can use the Mail API to send receipts and sign-in codes.
 
-- **Website:** [cartiqolabs.com](https://cartiqolabs.com)
-- **Help and feedback:** the [CARTIQO Discord](https://discord.gg/A6b4bTTaeJ). Ask a question, report a bug or tell us what to build next.
-- **Email:** [contact@cartiqolabs.com](mailto:contact@cartiqolabs.com)
+## Artwork and tools
 
-## Brand kit
-
-- [Banners, logos and icons](https://cartiqolabs.com/studio/): makes CARTIQO banners in the sizes GitHub, Discord, X, LinkedIn and YouTube want, the CARTIQO wordmark, rank cards, and icons from the open-source Lucide set on a CARTIQO shape.
-- [@cartiqo/brand](https://github.com/cartiqolabs/.github/tree/main/packages/brand#readme): the same banners, logos and rank cards from JavaScript, the command line or an HTTP API.
-
-## Open source
-
-What we open up lives in [CartiqoFramework](https://github.com/CartiqoFramework).
+[Open Studio](https://cartiqolabs.com/studio/) to make icons, banners and rank cards, or [browse the brand kit](https://github.com/cartiqolabs/brand-kit) for the original pixel art, avatars and wallpapers.
