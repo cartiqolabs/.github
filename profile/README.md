@@ -4,7 +4,7 @@
 
 We’re an independent software studio in Denmark. We build and run tools for community moderators and small businesses. When you need help, you can talk to the people who wrote the software.
 
-[Visit the studio](https://cartiqolabs.com/) · [Join our Discord](https://discord.gg/A6b4bTTaeJ) · [Contact us](mailto:contact@cartiqolabs.com)
+[CARTIQO Labs website](https://cartiqolabs.com/) · [Join our Discord](https://discord.gg/A6b4bTTaeJ) · [Contact us](mailto:contact@cartiqolabs.com)
 
 ## For Discord communities
 
