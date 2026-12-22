@@ -1,7 +1,7 @@
 // SVG pixel paths are shared by the preview, clipboard, animation frames and downloads.
 (function (root) {
   'use strict';
-  const sprites = ['robot', 'wave', 'wink', 'smile', 'diver', 'buoy', 'chest', 'star', 'book', 'treasure'];
+  const sprites = ['robot', 'wave', 'wink', 'smile', 'buoy', 'chest', 'star', 'book', 'treasure'];
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const cache = new Map();
 
@@ -74,12 +74,7 @@
       '" preserveAspectRatio="xMidYMid ' + (slice ? 'slice' : 'meet') + '" style="image-rendering:pixelated"/>';
   }
   function landscape(world, w, h, opacity) {
-    if (world === 'anchor') {
-      const width = Math.max(w, h*3);
-      return '<svg width="' + w + '" height="' + h + '" overflow="hidden"><g opacity="' + opacity + '">' +
-        image('anchor', (w-width)/2, (h-width/3)/2, width, width/3) + '</g></svg>';
-    }
-    return '<g opacity="' + opacity + '">' + image(world === 'anchor' ? 'anchor' : 'bot', 0, 0, w, h, true) + '</g>';
+    return '<g opacity="' + opacity + '">' + image('bot', 0, 0, w, h, true) + '</g>';
   }
   root.StudioPixel = { sprites, glyph, letter, landscape, image };
 })(window);

@@ -22,7 +22,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* The CARTIQO design system's tokens (cartiqolabs/cartiqo core/ui/src/cartiqo.css), as cartiqolabs.com, the CARTIQO
-     Bot, Anchor and Mail use them: light by default, dark from the system or from the theme chosen on cartiqolabs.com
+     Bot and Mail use them: light by default, dark from the system or from the theme chosen on cartiqolabs.com
      (cq_theme, applied in the script above). Labs' accent is ink. The names below are this page's own. */
   :root {
     --bg: #ffffff;
@@ -457,7 +457,8 @@
   .pixel-state::after { content:''; display:block; height:16px; width:16px; border-radius:50%; background:var(--muted); }
   [aria-pressed=true] .pixel-state { background:#7952cc; }
   [aria-pressed=true] .pixel-state::after { transform:translateX(16px); background:white; }
-  .worlds, #sprites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .worlds { display:grid; }
+  #sprites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .worlds button { height:auto; display:block; overflow:hidden; padding:0 0 8px; font-size:14px; }
   .worlds img { display:block; width:100%; height:58px; object-fit:cover; margin-bottom:8px; }
   #sprites { grid-template-columns:repeat(5,minmax(0,1fr)); }
@@ -501,8 +502,7 @@
       </button>
       <div id="pixel-options" data-when="theme:pixelart" hidden>
         <div class="worlds" role="group" aria-label="Pixelart scene">
-          <button type="button" data-world="bot"><img alt="">Bot</button>
-          <button type="button" data-world="anchor"><img alt="">Anchor</button>
+          <button type="button" data-world="bot"><img alt="">Use Bot night scene</button>
         </div>
         <div data-when="mode:icon,theme:pixelart" hidden>
           <p>Emojis</p>
@@ -1131,7 +1131,7 @@ function start() {
     button.querySelector('img').src = window.StudioArt[world];
     button.addEventListener('click', () => {
       state.pixelWorld = world;
-      if (state.mode === 'icon' && sprite()) state.pixelSprite = world === 'anchor' ? 'diver' : 'robot';
+      if (state.mode === 'icon' && sprite()) state.pixelSprite = 'robot';
       if (state.mode === 'banner' || state.mode === 'rank') state.fill = 'solid';
       syncControls();
       schedule();
