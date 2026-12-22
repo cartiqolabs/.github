@@ -64,18 +64,15 @@ async function run() {
     await download('bot-banner');
     assert.doesNotMatch(await check(toggle), /data:image\/png;base64,/);
     await check(toggle);
-    assert.match(await check(() => page.click('[data-world=anchor]')), /data:image\/svg\+xml;base64,/);
-    await download('anchor-banner');
     await check(() => mode(1));
     await download('logo');
     await check(() => mode(2));
-    await download('anchor-rank');
-    await check(() => page.click('[data-world=bot]'));
+    assert.equal(await page.locator('[data-world]').count(), 1);
     await download('bot-rank');
     await check(() => mode(3));
     await page.waitForSelector('#icon-grid button');
     const sprites = await page.locator('[data-sprite]').evaluateAll(items => items.map(i => i.dataset.sprite));
-    assert.equal(new Set(sprites).size, 10);
+    assert.equal(new Set(sprites).size, 9);
     for (const name of sprites) {
       await check(() => page.click('[data-sprite="' + name + '"]'));
       await download(name, true);
@@ -88,7 +85,7 @@ async function run() {
     await check(() => page.locator('#icon-grid button').nth(1).click());
     assert.match(await page.locator('#format').innerText(), /^Icon/);
     assert.deepEqual(errors, []);
-    console.log('Pixelart passed: four modes, two scenes, ten emojis, PNGs and mobile link restore.');
+    console.log('Pixelart passed: four modes, Bot scene, nine emojis, PNGs and mobile link restore.');
   } finally {
     await browser.close();
   }

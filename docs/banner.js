@@ -336,7 +336,7 @@
       bg: bg,
       ink: ink,
       mode: mode,
-      dot: o.theme === 'pixelart' && o.pixelWorld === 'anchor' ? '#66E7DA' : preset ? preset.dot : null,
+      dot: preset ? preset.dot : null,
       opacity: Object.assign({}, OPACITY[mode], preset && preset.opacity),
     };
   }
@@ -754,7 +754,7 @@
     const t = resolveTheme(o);
     const accent = resolveAccent(o.accent, t);
     const weight = clamp(o.weight, 1, 10, 4);
-    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: '#6547AF' };
     const size = Math.round(clamp(o.size, 16, 4096, 256));
     const padding = clamp(o.padding, 0, 0.45, 0.12);
     const text = type === 'icon' ? o.mark : o.wordmark;
@@ -916,7 +916,7 @@
     const scale = clamp(o.scale, 0.25, 4, 1);
     const R = clamp(o.radius, 0, 150, 24);
     const weight = clamp(o.weight, 1, 10, 4);
-    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: '#6547AF' };
     const clean = function (s) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim(); };
     const name = clean(o.username) || 'Member';
     const subtitle = clean(o.subtitle);
@@ -978,7 +978,7 @@
     if (o.avatar) {
       s.push('  <image href="' + esc(o.avatar) + '" x="' + (av.x - av.r) + '" y="' + (av.y - av.r) + '" width="' + av.r * 2 + '" height="' + av.r * 2 + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#ctq-avatar)"/>');
     } else if (pixel && root.StudioPixel) {
-      s.push(root.StudioPixel.image(o.pixelWorld === 'anchor' ? 'diver' : 'robot', av.x - 78, av.y - 78, 156, 156));
+      s.push(root.StudioPixel.image('robot', av.x - 78, av.y - 78, 156, 156));
     } else {
       s.push('  <circle cx="' + av.x + '" cy="' + av.y + '" r="' + av.r + '" fill="' + mix(t.bg, accent, 0.22) + '"/>');
       s.push('  <text x="' + av.x + '" y="' + (av.y + 29) + '" font-family="' + font + '" font-size="84" font-weight="600" text-anchor="middle" fill="' + t.ink + '">' + esc(Array.from(name)[0].toUpperCase()) + '</text>');
@@ -1081,7 +1081,7 @@
     const overline = line(o.overline);
     const motto = line(o.motto);
     const weight = clamp(o.weight, 1, 10, 4);
-    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: o.pixelWorld === 'anchor' ? '#087778' : '#6547AF' };
+    const pixel = o.theme === 'pixelart' && { weight, ink: t.ink, shadow: '#6547AF' };
     const wm = layoutWordmark(o.wordmark, clamp(o.tracking, -6, 40, 0) + (pixel ? 3 : 0));
     const label = [String(o.wordmark || '').trim(), sentence(o.motto)].filter(Boolean).join(' ') || 'CARTIQO';
     const align = o.align === 'left' || o.align === 'right' ? o.align : 'center';
